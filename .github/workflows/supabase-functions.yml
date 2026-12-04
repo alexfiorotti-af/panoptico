@@ -1,0 +1,116 @@
+# PANÓPTICO · publica as funções de cobrança/NF no Supabase
+#  - cobranca:      o app pede "gerar cobrança", "cancelar", "atualizar", "emitir NF"
+#  - asaas-webhook: o Asaas avisa "pagou" / "NF autorizada" e o sistema dá baixa sozinho
+# Os segredos vão do GitHub direto para o cofre do Supabase (Edge Functions → Secrets).
+# Nenhum deles aparece no código, no navegador ou no log.
+name: Funções de cobrança (Supabase)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/supabase-functions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-functions
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Testes da integração Asaas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/asaas.test.mjs
+
+  deploy:
+    name: Publicar funções
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir configuração
+        id: gate
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
+          ASAAS_WEBHOOK_TOKEN: ${{ secrets.ASAAS_WEBHOOK_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN}" ]; then
+            echo "::warning::Falta o secret SUPABASE_ACCESS_TOKEN (supabase.com → Account → Access Tokens). Funções não publicadas."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          RAW="$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]"'"'")"
+          REF="$(printf '%s' "$RAW" | sed -nE 's#.*supabase\.com/dashboard/project/([a-z0-9]+).*#\1#p; s#^(https?://)?([a-z0-9]+)\.supabase\.co.*#\2#p' | head -1)"
+          if ! printf '%s' "$REF" | grep -Eq '^[a-z0-9]{20}$'; then
+            echo "::error::Não consegui extrair o ID do projeto de SUPABASE_URL."; exit 1
+          fi
+          [ -n "${ASAAS_API_KEY}" ] || echo "::warning::Falta o secret ASAAS_API_KEY: as funções sobem, mas a cobrança responde 'não configurada'."
+          [ -n "${ASAAS_WEBHOOK_TOKEN}" ] || echo "::warning::Falta o secret ASAAS_WEBHOOK_TOKEN: o webhook vai recusar tudo (503)."
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - uses: supabase/setup-cli@v1
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          version: latest
+
+      - name: Gravar segredos no Supabase
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
+          ASAAS_WEBHOOK_TOKEN: ${{ secrets.ASAAS_WEBHOOK_TOKEN }}
+          ASAAS_ENV: ${{ vars.ASAAS_ENV || secrets.ASAAS_ENV || 'sandbox' }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          REF: ${{ steps.gate.outputs.ref }}
+        run: |
+          set -euo pipefail
+          umask 077
+          F="$(mktemp)"; trap 'rm -f "$F"' EXIT
+          clean() { printf '%s' "$1" | tr -d '\r\n'; }
+          [ -n "$ASAAS_API_KEY" ] && printf 'ASAAS_API_KEY=%s\n' "$(clean "$ASAAS_API_KEY")" >> "$F"
+          [ -n "$ASAAS_WEBHOOK_TOKEN" ] && printf 'ASAAS_WEBHOOK_TOKEN=%s\n' "$(clean "$ASAAS_WEBHOOK_TOKEN")" >> "$F"
+          case "$(clean "$ASAAS_ENV")" in production) E=production ;; *) E=sandbox ;; esac
+          printf 'ASAAS_ENV=%s\n' "$E" >> "$F"
+          if [ -n "$APP_ORIGIN" ]; then printf 'APP_ORIGIN=%s\n' "$(clean "$APP_ORIGIN")" >> "$F"
+          else echo "::warning::Defina a variável APP_ORIGIN (ex.: https://app.seudominio.com): sem ela o navegador não consegue chamar a função cobranca."; fi
+          supabase secrets set --project-ref "$REF" --env-file "$F" >/dev/null
+          echo "✓ Segredos gravados no cofre do Supabase (ambiente Asaas: $E)"
+
+      - name: Publicar cobranca e asaas-webhook
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ steps.gate.outputs.ref }}
+        run: |
+          set -euo pipefail
+          supabase functions deploy cobranca asaas-webhook --project-ref "$REF" --no-verify-jwt --use-api
+          echo "✓ Webhook: https://$REF.supabase.co/functions/v1/asaas-webhook"
+
+      - name: Teste de fumaça
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          REF: ${{ steps.gate.outputs.ref }}
+        run: |
+          set -uo pipefail
+          sleep 5
+          C=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$REF.supabase.co/functions/v1/asaas-webhook" -H 'asaas-access-token: errado' -d '{}' --max-time 30)
+          echo "webhook com token errado → HTTP $C (esperado 401; 503 = falta ASAAS_WEBHOOK_TOKEN)"
+          [ "$C" = "401" ] || [ "$C" = "503" ] || { echo "::error::Webhook não respondeu como esperado."; exit 1; }
+          C=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$REF.supabase.co/functions/v1/cobranca" -d '{}' --max-time 30)
+          echo "cobranca sem sessão → HTTP $C (esperado 401)"
+          [ "$C" = "401" ] || { echo "::error::Função cobranca não respondeu como esperado."; exit 1; }

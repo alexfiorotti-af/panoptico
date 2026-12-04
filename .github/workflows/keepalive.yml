@@ -1,0 +1,46 @@
+# PANÓPTICO · mantém o Supabase (plano gratuito) acordado
+# O plano Free pausa o projeto após 7 dias sem uso. A cada 2 dias este robô
+# chama a função public.keepalive() (só devolve a hora do banco; não lê dados).
+# Se falhar, o GitHub manda e-mail avisando: é o alarme de que o banco caiu.
+name: Manter banco ativo
+
+on:
+  schedule:
+    - cron: '17 11 */2 * *'   # dia sim, dia não, 08:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Tocar o banco
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chamar keepalive()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::notice::Sem SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY nos Secrets: nada a manter acordado."; exit 0
+          fi
+          # aceita os mesmos formatos de URL que o deploy (…/rest/v1/, link do painel, só o id)
+          RAW="$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]"'"'")"
+          REF="$(printf '%s' "$RAW" | sed -nE 's#.*supabase\.com/dashboard/project/([a-z0-9]+).*#\1#p; s#^(https?://)?([a-z0-9]+)\.supabase\.co.*#\2#p' | head -1)"
+          if [ -n "$REF" ]; then BASE="https://$REF.supabase.co"; else BASE="$(printf '%s' "$RAW" | sed -E 's#(https://[^/]+).*#\1#')"; fi
+          KEY="$(printf '%s' "$SUPABASE_PUBLISHABLE_KEY" | tr -d '[:space:]"'"'")"
+          for i in 1 2 3; do
+            CODE=$(curl -sS -o resp.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/keepalive" \
+              -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' --max-time 60) || CODE=000
+            if [ "$CODE" = "200" ]; then echo "✓ Banco ativo · hora do banco: $(cat resp.txt)"; exit 0; fi
+            echo "Tentativa $i: HTTP $CODE $(head -c 200 resp.txt 2>/dev/null)"; sleep 20
+          done
+          if [ "$CODE" = "404" ]; then
+            echo "::error::Função keepalive() não encontrada. Rode supabase/migrations/20261202000000_keepalive.sql no SQL Editor do Supabase."
+          else
+            echo "::error::O banco não respondeu (HTTP $CODE). Ele pode estar PAUSADO: abra o painel do Supabase e clique em Restore."
+          fi
+          exit 1

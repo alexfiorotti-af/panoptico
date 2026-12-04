@@ -1,0 +1,30 @@
+{
+  "name": "panoptico",
+  "version": "1.0.0",
+  "description": "Painel open source de clientes e faturas com Pix, boleto e NFS-e automáticos (Asaas + Supabase)",
+  "type": "module",
+  "scripts": {
+    "test:db": "node supabase/tests/run_tests.mjs",
+    "test:cmd": "node tests/command.test.mjs",
+    "test": "npm run test:db && npm run test:cmd && npm run test:series && npm run test:asaas",
+    "test:asaas": "node tests/asaas.test.mjs",
+    "build:preview": "node scripts/build-preview.mjs",
+    "serve": "npx serve public",
+    "demo": "npx serve public",
+    "test:series": "node tests/series.test.mjs"
+  },
+  "author": "Alex Fiorotti (AF Tecnologia e Marketing)",
+  "homepage": "https://alexfiorotti-af.github.io/panoptico/",
+  "repository": { "type": "git", "url": "https://github.com/alexfiorotti-af/panoptico.git" },
+  "bugs": "https://github.com/alexfiorotti-af/panoptico/issues",
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@fontsource/chakra-petch": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@supabase/supabase-js": "^2.119.0",
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

@@ -1,0 +1,47 @@
+# Publica a DEMO (dados fictícios, sem banco) no GitHub Pages.
+# Sem config.json o app entra sozinho no modo demonstração.
+name: Demo (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar site da demo
+        run: |
+          set -euo pipefail
+          mkdir _site
+          cp -r public/. _site/
+          rm -f _site/.htaccess _site/config.example.json _site/config.json
+          touch _site/.nojekyll
+          # a demo pública pode ser indexada (o app instalado continua noindex)
+          sed -i 's#<meta name="robots" content="noindex, nofollow, noarchive">#<meta name="robots" content="index, follow">\n<meta name="description" content="Panóptico: painel open source de clientes e faturas com Pix, boleto e NFS-e automáticos. Demo com dados fictícios.">#' _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

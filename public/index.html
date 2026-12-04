@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#01041A">
+<meta name="color-scheme" content="dark">
+<title>PANÓPTICO · Controle de clientes e faturas</title>
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+  <!-- sequência de inicialização (pulável com clique/tecla; só na 1ª abertura da aba) -->
+  <div class="boot" id="boot" aria-hidden="true">
+    <div class="boot-in">
+      <img src="assets/img/logo-256.png" alt="" width="74" height="74">
+      <div id="bootLines"></div>
+      <div class="boot-bar"><i id="bootBar"></i></div>
+    </div>
+  </div>
+
+  <div id="root"><div class="gate"><div class="empty">carregando…</div></div></div>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true"></aside>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <noscript><div class="gate"><div class="gate-card"><h1>PANÓPTICO</h1><div class="s">JavaScript é necessário</div></div></div></noscript>
+</body>
+</html>

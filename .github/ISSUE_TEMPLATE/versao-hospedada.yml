@@ -1,0 +1,62 @@
+name: ☁️ Quero a versão hospedada
+description: Entre na lista de espera do Panóptico Cloud (sem instalar nada).
+title: "[Cloud] Quero a versão hospedada"
+labels: ["versao-hospedada"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo interesse! A versão hospedada é o Panóptico pronto para usar: sem Supabase, GitHub ou FTP para configurar.
+        Suas respostas ajudam a decidir preço e prioridades. Quem estiver nesta lista é avisado aqui mesmo, pelo GitHub.
+
+        ⚠️ **Esta página é pública.** Não escreva e-mail, telefone, CPF/CNPJ nem nome de clientes.
+  - type: dropdown
+    id: perfil
+    attributes:
+      label: Qual é o seu perfil?
+      options:
+        - Freelancer / MEI
+        - Agência
+        - Contador / escritório contábil
+        - Empresa de serviços (clínica, estúdio, consultoria…)
+        - Desenvolvedor (quero revender / implantar para clientes)
+        - Outro
+    validations:
+      required: true
+  - type: dropdown
+    id: volume
+    attributes:
+      label: Quantas faturas você emite por mês?
+      options:
+        - Até 10
+        - 11 a 50
+        - 51 a 200
+        - Mais de 200
+    validations:
+      required: true
+  - type: checkboxes
+    id: recursos
+    attributes:
+      label: O que é indispensável para você?
+      options:
+        - label: Cobrança Pix/boleto com baixa automática
+        - label: Nota fiscal (NFS-e) automática
+        - label: Clientes no exterior (USD / Stripe)
+        - label: Cobrança automática por WhatsApp
+        - label: Vários usuários na mesma conta
+        - label: Minha marca (white-label) para revender
+  - type: dropdown
+    id: preco
+    attributes:
+      label: Quanto faria sentido pagar por mês?
+      options:
+        - Até R$ 29
+        - R$ 30 a R$ 49
+        - R$ 50 a R$ 99
+        - R$ 100 ou mais
+        - Depende dos recursos
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Algo mais? (opcional)
+      description: Como você controla hoje e o que mais te incomoda.

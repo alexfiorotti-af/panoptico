@@ -1,0 +1,13 @@
+project_id = "panoptico"
+
+# PANÓPTICO · configuração das funções do Supabase
+# As duas funções validam o acesso no próprio código:
+#  - cobranca: confere a sessão do usuário (auth.getUser) e lê o lançamento sob RLS + 2FA
+#  - asaas-webhook: confere o token do Asaas em tempo constante
+# Por isso a checagem automática de JWT do gateway fica desligada (ela não
+# entende as chaves novas sb_publishable/sb_secret nem o token do Asaas).
+[functions.cobranca]
+verify_jwt = false
+
+[functions.asaas-webhook]
+verify_jwt = false

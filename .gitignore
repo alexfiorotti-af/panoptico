@@ -1,0 +1,19 @@
+# Configuração do servidor (cada ambiente tem a sua)
+public/config.json
+.env
+.env.*
+
+# Dependências e builds
+node_modules/
+dist/
+
+# Arquivos-fonte pesados da marca (a versão otimizada está em public/assets/img)
+logo/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
+
+# Lixeira local (pasta no Windows)
+_to_delete/

@@ -1,0 +1,85 @@
+# PANÓPTICO · testes + deploy automático na Hostinger
+# A cada push na main: roda os 127 testes; se passarem e o deploy estiver ligado
+# (DEPLOY_ENABLED = true, em Variables ou Secrets), confere o destino FTP,
+# gera o config.json a partir dos Secrets e envia a pasta public/ por FTPS.
+name: Testes e deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Testes (banco + terminal)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Pacote para upload manual
+        uses: actions/upload-artifact@v4
+        with:
+          name: panoptico-public
+          path: |
+            public/
+            !public/config.example.json
+          include-hidden-files: true
+          retention-days: 14
+
+  deploy:
+    name: Publicar na Hostinger
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir destino FTP (trava contra sobrescrever outro site)
+        id: gate
+        env:
+          # aceita tanto em Variables quanto em Secrets
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED || secrets.DEPLOY_ENABLED }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || secrets.FTP_SERVER_DIR }}
+          FTP_PROTOCOL: ${{ vars.FTP_PROTOCOL || secrets.FTP_PROTOCOL }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: bash scripts/ftp-preflight.sh
+
+      - name: Gerar config.json a partir dos Secrets (nunca vai para o Git)
+        if: steps.gate.outputs.go == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/write-config.mjs
+
+      - name: Enviar public/ por FTP
+        if: steps.gate.outputs.go == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ steps.gate.outputs.server }}
+          port: ${{ steps.gate.outputs.port }}
+          username: ${{ env.FTP_USER_CLEAN }}
+          password: ${{ env.FTP_PASS_CLEAN }}
+          protocol: ${{ steps.gate.outputs.protocol }}
+          security: ${{ steps.gate.outputs.security }}
+          local-dir: ./public/
+          server-dir: ${{ steps.gate.outputs.dir }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            config.example.json

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Reportar falha de segurança (privado)
+    url: https://github.com/alexfiorotti-af/panoptico/security/advisories/new
+    about: Nunca reporte vulnerabilidades em issue pública.
+  - name: 💬 Dúvidas e ideias
+    url: https://github.com/alexfiorotti-af/panoptico/discussions
+    about: Perguntas de instalação, uso e sugestões abertas.

@@ -1,0 +1,46 @@
+name: 🐞 Relatar bug
+description: Algo não funciona como deveria.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "⚠️ Falha de **segurança**? Não use este formulário: veja SECURITY.md. Nunca cole dados reais, chaves ou senhas aqui."
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu?
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: "1. Abra… 2. Clique em… 3. Veja o erro…"
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava?
+  - type: dropdown
+    id: ambiente
+    attributes:
+      label: Onde?
+      options:
+        - Demo pública
+        - Instalação própria (Supabase)
+        - Rodando localmente
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão / commit
+      placeholder: "v1.0 (aparece no rodapé do painel)"
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Privacidade
+      options:
+        - label: Confirmo que não incluí dados reais de clientes, chaves ou senhas.
+          required: true

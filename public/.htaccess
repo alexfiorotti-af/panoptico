@@ -1,0 +1,52 @@
+# =====================================================================
+#  PANÓPTICO · cabeçalhos de segurança (Hostinger · LiteSpeed/Apache)
+#  Vai junto com o index.html na pasta do subdomínio.
+# =====================================================================
+Options -Indexes -MultiViews
+ServerSignature Off
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+AddType application/javascript .js
+AddType font/woff2 .woff2
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # 1. HTTPS obrigatório
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # 2. Bloqueia arquivos ocultos (.git, .env, .htaccess…) exceto .well-known
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  # 3. Bloqueia arquivos que não deveriam estar aqui por engano
+  RewriteRule \.(md|sql|mjs|cjs|sh|env|log|bak|zip|example)$ - [F,L,NC]
+  RewriteRule (^|/)(node_modules|supabase|scripts|docs|tests)(/|$) - [F,L,NC]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header unset X-Powered-By
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), interest-cohort=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+
+  # CSP: só scripts do próprio domínio (zero inline, zero CDN). Conexões só com o Supabase.
+  # Para travar ainda mais, troque *.supabase.co pelo endereço exato do seu projeto.
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests"
+
+  <FilesMatch "^(index\.html|config\.json)$">
+    Header set Cache-Control "no-store"
+  </FilesMatch>
+  # Código (JS/CSS): o navegador sempre confere se há versão nova (resposta 304 rápida quando não há).
+  # Assim toda atualização publicada aparece no próximo carregamento, sem precisar limpar cache.
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Fontes e imagens quase nunca mudam: cache de 7 dias.
+  <FilesMatch "\.(woff2|png)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>

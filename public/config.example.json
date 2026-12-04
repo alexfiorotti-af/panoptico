@@ -1,0 +1,4 @@
+{
+  "supabaseUrl": "https://SEU-PROJETO.supabase.co",
+  "supabaseAnonKey": "sb_publishable_COLE-AQUI (nunca a sb_secret / service_role)"
+}
