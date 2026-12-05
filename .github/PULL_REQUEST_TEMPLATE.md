@@ -7,4 +7,4 @@
 - [ ] Testes novos para lógica nova (ou explico abaixo por que não)
 - [ ] Mudança de banco em **migração nova** e idempotente
 - [ ] Nenhum segredo, chave ou dado real de cliente no código, nos testes ou nos prints
-- [ ] Assinei o CLA (o robô pede no primeiro PR)
+- [ ] **Li o [CLA](../blob/main/CLA.md) e concordo com os termos** (obrigatório: marcar esta caixa vale como assinatura)

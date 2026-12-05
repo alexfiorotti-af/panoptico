@@ -34,7 +34,7 @@ O front-end é JavaScript puro em módulos, **sem build**. Edite `public/assets/
 1. Faça um fork e crie uma branch (`feat/minha-melhoria`, `fix/bug-x`).
 2. `npm test` precisa passar.
 3. Descreva o quê e o porquê no PR (o modelo já pede).
-4. **Assine o CLA**: no primeiro PR, o robô pede para você comentar a frase de aceite do [`CLA.md`](CLA.md). É uma vez só.
+4. **Assine o CLA**: leia o [`CLA.md`](CLA.md) e marque a caixa de aceite no modelo do PR (ou comente a frase do fim do CLA). PR sem aceite não é revisado.
 
 ### Por que um CLA?
 

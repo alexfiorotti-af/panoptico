@@ -112,7 +112,7 @@ Agências e contadores que querem o Panóptico com a própria marca para os clie
 
 ## Contribuir
 
-Correções, testes, documentação e ideias são bem-vindos. Leia o [`CONTRIBUTING.md`](CONTRIBUTING.md). No primeiro pull request, o robô pede a assinatura do [CLA](CLA.md) (uma frase, uma vez).
+Correções, testes, documentação e ideias são bem-vindos. Leia o [`CONTRIBUTING.md`](CONTRIBUTING.md). Todo pull request precisa do aceite do [CLA](CLA.md) (uma caixa no modelo do PR).
 
 ## Licença
 
@@ -131,6 +131,6 @@ Security comes first: Postgres Row Level Security, AES-256 field encryption with
 - **Live demo** (fake data, runs fully in your browser): https://alexfiorotti-af.github.io/panoptico/
 - **Self-hosting**: Supabase (free tier) + any static host with HTTPS. See `docs/DEPLOY.md` (Portuguese).
 - **Tests**: `npm ci && npm test` (127 tests, including database security tests on real Postgres via PGlite).
-- **License**: AGPL-3.0. Contributions require signing the CLA (`CLA.md`).
+- **License**: AGPL-3.0. Contributions require accepting the CLA (`CLA.md`, checkbox in the PR template).
 
 The UI and docs are in Brazilian Portuguese. Translations are welcome.

@@ -12,6 +12,8 @@ Este contrato vale para qualquer contribuição (código, documentação, imagen
 6. **Sem garantia.** A contribuição é fornecida "como está", sem garantias.
 7. **Compromisso aberto.** O Mantenedor se compromete a manter disponível sob a AGPL-3.0 (ou licença de código aberto posterior aprovada pela OSI) toda contribuição aceita na branch pública.
 
-Para assinar, comente no seu pull request exatamente:
+Para assinar, marque a caixa de aceite do CLA no modelo do pull request **ou** comente no seu pull request exatamente:
 
 > Li o CLA e concordo com os termos
+
+O aceite vale para todas as suas contribuições futuras a este projeto.
