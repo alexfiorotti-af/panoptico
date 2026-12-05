@@ -63,7 +63,7 @@ jobs:
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
           echo "enabled=true" >> "$GITHUB_OUTPUT"
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: steps.gate.outputs.enabled == 'true'
         with:
           version: latest
