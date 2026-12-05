@@ -32,7 +32,7 @@ jobs:
           # a demo pública pode ser indexada (o app instalado continua noindex)
           sed -i 's#<meta name="robots" content="noindex, nofollow, noarchive">#<meta name="robots" content="index, follow">\n<meta name="description" content="Panóptico: painel open source de clientes e faturas com Pix, boleto e NFS-e automáticos. Demo com dados fictícios.">#' _site/index.html
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
